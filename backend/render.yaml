@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: covid19-report-analyser-api
+    runtime: docker
+    plan: free
+    repo: https://github.com/er-ishita/Covid19_Report_Analyser
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: CNN_WEIGHTS_PATH
+        value: /app/weights/ResNet_CNN_weights.pth
+      - key: VIT_WEIGHTS_PATH
+        value: /app/weights/ViT_weights.pth

@@ -2,3 +2,9 @@ COVID_19_dataset
 py12
 .vscode
 outputs
+# web app build artifacts
+frontend/node_modules
+frontend/dist
+backend/.venv
+__pycache__
+*.pyc

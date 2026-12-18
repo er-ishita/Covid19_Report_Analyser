@@ -24,7 +24,8 @@ A complete pipeline for training deep learning models on chest X-ray images (COV
 - [Bonus Task — Novel Evaluation Proposal](#bonus-task--novel-evaluation-proposal)
 - [Results Summary](#results-summary)
 - [GPU / CPU Behaviour](#gpu--cpu-behaviour)
-- [Ouputs](#outputs)
+- [Outputs](#outputs)
+- [Web Frontend & Live Demo](#web-frontend--live-demo)
 
 
 ---
@@ -330,23 +331,45 @@ No code changes needed when switching between environments.
 
 ## Outputs
 
-drive link: https://drive.google.com/drive/folders/1zM0tqPmL-ynHb5modMNqHGDck4csSxnu?usp=sharing
+Drive link: https://drive.google.com/drive/folders/1zM0tqPmL-ynHb5modMNqHGDck4csSxnu?usp=sharing
 
-Outputs in drive:
-| `training_curves.png` 
-| `confusion_matrices.pngion result
-| `metrics_comparison.png at a glance 
-| `per_class_f1.png` 
-| `cnn_qualitative.png`
-| `vit_qualitative.png`
-| `insertion_deletion_curitative XAI result 
-| `aopc_curves.png` 
-| `entropy_comparison.pngc 
-| `summary_bar.png`
-| `summary_radar.png` 
-| `xai_summary.json` 
-| `ResNet_CNN_weights.pth`
-| `ViT_weights.pth` 
+| File | Description |
+|---|---|
+| `training_curves.png` | Train/val loss and accuracy over epochs |
+| `confusion_matrices.png` | Normalised confusion matrices per model |
+| `metrics_comparison.png` | Model comparison at a glance |
+| `per_class_f1.png` | Per-class F1 per model |
+| `cnn_qualitative.png` | CNN saliency grid |
+| `vit_qualitative.png` | ViT saliency grid |
+| `insertion_deletion_curves.png` | Quantitative XAI result |
+| `aopc_curves.png` | AOPC perturbation curves |
+| `entropy_comparison.png` | Saliency entropy comparison |
+| `summary_bar.png` | Grouped metric bar chart |
+| `summary_radar.png` | Normalised metric radar |
+| `xai_summary.json` | XAI metrics in JSON |
+| `ResNet_CNN_weights.pth` | Trained CNN weights |
+| `ViT_weights.pth` | Trained ViT weights |
 
+
+---
+
+## Web Frontend & Live Demo
+
+A deployable web app is included:
+
+- **`frontend/`** — React + Vite dashboard (Overview, Classification, Explainability, Bonus/ACFS) plus a **Live Demo** tab that uploads a chest X-ray and calls the inference API. Fully static; deploys to GitHub Pages via the included workflow at `.github/workflows/deploy-pages.yml`.
+- **`backend/`** — FastAPI + PyTorch service that loads the trained weights and returns class probabilities and saliency heatmaps (GradCAM for the CNN, attention rollout for the ViT).
+
+```bash
+# 1. backend
+cd backend
+pip install -r requirements.txt
+python -m uvicorn app.main:app --reload            # http://localhost:8000
+
+# 2. frontend (separate terminal)
+cd frontend
+npm install
+npm run dev                              # http://localhost:5173
+```
 
 ---
