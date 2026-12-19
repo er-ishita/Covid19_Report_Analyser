@@ -10,12 +10,15 @@ Run locally:
     uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 Weight paths can be overridden with the env vars CNN_WEIGHTS_PATH / VIT_WEIGHTS_PATH.
+If a weight file is missing and CNN_WEIGHTS_URL / VIT_WEIGHTS_URL is set, the
+backend downloads it at startup (supports direct URLs and Google Drive links).
 """
 
 import base64
 import io
 import os
 import threading
+from contextlib import asynccontextmanager
 
 import numpy as np
 import torch
@@ -33,6 +36,7 @@ from .models import (
     ViT,
 )
 from .saliency import GradCAM, attention_rollout, overlay_heatmap
+from .weights import ensure_weight
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -43,8 +47,31 @@ CNN_WEIGHTS_PATH = os.environ.get(
 VIT_WEIGHTS_PATH = os.environ.get(
     "VIT_WEIGHTS_PATH", os.path.join(BASE_DIR, "..", "outputs", "ViT_weights.pth")
 )
+CNN_WEIGHTS_URL = os.environ.get("CNN_WEIGHTS_URL", "")
+VIT_WEIGHTS_URL = os.environ.get("VIT_WEIGHTS_URL", "")
 
-app = FastAPI(title="COVID-19 Report Analyser API", version="1.0.0")
+app = FastAPI(
+    title="COVID-19 Report Analyser API",
+    version="1.0.0",
+)
+
+_load_state = {"ready": False, "error": None}
+
+
+def _warmup():
+    """Download (if needed) and load the models in a background thread so the
+    HTTP server starts answering immediately instead of blocking on the first
+    health check."""
+    try:
+        _load_models()
+        _load_state["ready"] = True
+    except Exception as exc:  # noqa: BLE001 - report via /api/health
+        _load_state["error"] = str(exc)
+
+
+@app.on_event("startup")
+def _start_warmup():
+    threading.Thread(target=_warmup, daemon=True).start()
 
 app.add_middleware(
     CORSMiddleware,
@@ -74,12 +101,13 @@ def _load_models():
         cnn = ResNetCNN(3)
         vit = ViT(3, img_size=IMG_SIZE, patch_size=16, embed_dim=256, depth=8, heads=8)
 
-        cnn_ok = os.path.exists(CNN_WEIGHTS_PATH)
-        vit_ok = os.path.exists(VIT_WEIGHTS_PATH)
+        cnn_ok = ensure_weight(CNN_WEIGHTS_PATH, CNN_WEIGHTS_URL)
+        vit_ok = ensure_weight(VIT_WEIGHTS_PATH, VIT_WEIGHTS_URL)
         if not cnn_ok and not vit_ok:
             raise RuntimeError(
                 f"No model weights found at '{CNN_WEIGHTS_PATH}' or '{VIT_WEIGHTS_PATH}'. "
-                "Set CNN_WEIGHTS_PATH / VIT_WEIGHTS_PATH to the .pth files."
+                "Provide the files locally, or set CNN_WEIGHTS_URL / VIT_WEIGHTS_URL "
+                "so the backend can download them."
             )
 
         if cnn_ok:
@@ -155,17 +183,16 @@ def root():
 
 @app.get("/api/health")
 def health():
-    try:
-        _load_models()
-        status = "ok"
-        models = list(_models.keys())
-    except Exception as exc:
-        status = "degraded"
-        models = []
-        error = str(exc)
-        return {"status": status, "device": str(DEVICE), "models": models, "error": error}
-
-    return {"status": status, "device": str(DEVICE), "models": models}
+    if _load_state["ready"]:
+        return {"status": "ok", "device": str(DEVICE), "models": list(_models.keys())}
+    if _load_state["error"]:
+        return {
+            "status": "degraded",
+            "device": str(DEVICE),
+            "models": [],
+            "error": _load_state["error"],
+        }
+    return {"status": "loading", "device": str(DEVICE), "models": []}
 
 
 @app.post("/api/predict")

@@ -12,3 +12,7 @@ services:
         value: /app/weights/ResNet_CNN_weights.pth
       - key: VIT_WEIGHTS_PATH
         value: /app/weights/ViT_weights.pth
+      - key: CNN_WEIGHTS_URL
+        value: https://drive.google.com/file/d/1uQpDRe3bBrfgzEfrOfHGVRnRXQGs2z9N/view?usp=drive_link
+      - key: VIT_WEIGHTS_URL
+        value: https://drive.google.com/file/d/1jt2cQIBK6niAOIGoPV8BztsqHBYpFcB0/view?usp=drive_link
