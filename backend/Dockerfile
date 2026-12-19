@@ -9,6 +9,8 @@ RUN pip install --no-cache-dir \
  && pip install --no-cache-dir \
     fastapi "uvicorn[standard]" python-multipart Pillow numpy
 
+# The build context may be either the repo root (app lands in /app/backend/app)
+# or the backend/ dir (app lands in /app/app). The CMD handles both.
 COPY . .
 
 # Weight files are downloaded at startup (see app/weights.py) from these URLs,
@@ -21,4 +23,4 @@ ENV VIT_WEIGHTS_URL=https://drive.google.com/file/d/1jt2cQIBK6niAOIGoPV8BztsqHBY
 EXPOSE 8000
 
 # Render (and similar hosts) inject $PORT; default to 8000 for local runs.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "if [ -d /app/backend ]; then cd /app/backend; fi; exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
